@@ -1,28 +1,56 @@
-﻿# 🛡️ Tuzak Kalkanı v3.0
+﻿# 🛡️ KAPAN v5.0 — Hibrit Makine Öğrenmesi & İzole Aktif Savunma Platformu
 
-**Tuzak Kalkanı**, oltalama (phishing) ve QR kod tabanlı saldırılara (quishing) karşı geliştirilmiş; **statik risk analizi**, **Docker + Playwright izole sandbox**, **USOM ihbar otomasyonu** ve **Honeypot / Tarpit aktif savunma** modüllerini tek bir masaüstü arayüzünde birleştiren çok katmanlı siber güvenlik aracıdır.
+**KAPAN v5.0**, oltalama (phishing) ve zararlı QR kod (quishing) saldırılarına karşı geliştirilmiş; hibrit makine öğrenmesi, tehdit istihbaratı, izole sandbox analizi ve aktif bal küpü (honeypot/tarpit) modüllerini tek bir masaüstü arayüzünde birleştiren savunma odaklı bir siber güvenlik platformudur. *(TÜBİTAK 2209-A Araştırma Projesi Prototipi)*
 
-## ✨ Özellikler
-1. **Statik & Sezgisel Link Analizi (link_analiz.py):**
-   - Beyaz liste kontrolü, şifresiz HTTP tespiti, doğrudan IP kullanımı, kısaltılmış link servisleri ve şüpheli anahtar kelime taraması ile 0-100 arası risk puanlama.
-   - Güvenli HEAD istekleriyle yönlendirme zinciri takibi.
-2. **QR Kod / Quishing Çözücü (qr_cozucu.py):**
-   - OpenCV ile görseldeki QR kodu açmadan okur ve otomatik risk analizine sokar.
-3. **Docker + Playwright İzole Oda (sandbox/):**
-   - Şüpheli bağlantıları yerel sisteme dokunmadan geçici ve kısıtlı (--rm, 512m RAM, root olmayan kullanıcı) konteynerde açar.
-   - Ekran görüntüsü (ekran.png), sayfa başlığı, arka plan ağ istekleri ve iptal edilen dosya indirme girişimlerini raporlar.
-4. **Aktif Bal Küpü (Honeypot) & Tarpit (honeypot_tuzak.py):**
-   - Yerel portta (8080) sahte yönetici giriş paneli açar.
-   - Her isteğe gecikme (Tarpit) uygulayarak saldırgan/botları oyalar.
-   - Denenen kullanıcı adı/şifreleri ve sahte musteri_sifreler.xlsx honeytoken erişimlerini canlı olarak arayüze ve raporlar/honeypot_log.txt dosyasına kaydeder.
-5. **Arşivleme & USOM İhbar Modülü (arayuz.py):**
-   - Tüm analiz ve sandbox çıktıları tarih-saat damgalı olarak raporlar/ klasöründe arşivlenir.
-   - Tek tıkla ihbar@usom.gov.tr için hazır e-posta taslağı oluşturur.
+---
 
-## 🚀 Kurulum ve Çalıştırma
-- pip install opencv-python requests pillow
-- docker build -t tuzak-sandbox ./sandbox
-- python arayuz.py
+## ✨ Öne Çıkan Özellikler
 
-## ⚠️ Yasal Uyarı
-Bu proje yalnızca **savunma amaçlı analiz, eğitim ve yetkilendirilmiş testler** için geliştirilmiştir.
+* **Hibrit Risk Analizi (%60 Statik Kural + %40 Makine Öğrenmesi):**  
+  `Random Forest` algoritması, Shannon entropisi ve sabit güvenlik kuralları ile URL'leri tarayıcıda açmadan analiz eder. Eğitilmiş model (`kapan_model.pkl`) ve 546 gerçek URL'lik dengeli veri seti (`veri_seti.csv`) projeye dahildir.
+* **QR Kod (Quishing) Çözücü:**  
+  Görsel içindeki QR kodları güvenli şekilde okuyup arka plandaki gizli bağlantıyı doğrudan hibrit analize gönderir.
+* **Tehdit İstihbaratı (OSINT):**  
+  GeoIP, ISP/ASN, SSL sertifika yaşı, WHOIS domain yaşı ve **URLhaus** sorgularını otomatik yapar; isteğe bağlı **VirusTotal API** desteği sunar.
+* **Otomatik Yedekli İzole Sandbox Analizi:**  
+  * **Docker Modu (Tam İzole):** Şüpheli linkleri geçici bir Docker konteynerinde (`Playwright Chromium`) açar, ağ isteklerini/formları analiz eder, ekran görüntüsü alır ve işlem bitince konteyneri kalıcı olarak imha eder (`--rm`).
+  * **Yerel Headless Mod (Otomatik Yedek):** Kullanıcıda Docker kapalı veya kurulu değilse otomatik olarak dosya indirmeleri engellenmiş yerel *headless* Playwright moduna geçer.
+* **Aktif Savunma (Honeypot & Tarpit):**  
+  Yerel ağda (`127.0.0.1:8080`) sahte bir yönetici paneli başlatarak bot/saldırgan isteklerini geciktirir (Tarpit) ve kayıt altına alır.
+* **Tek Tıkla USOM İhbar Entegrasyonu:**  
+  Tespit edilen tehditler için teknik raporu panoya kopyalar ve `ihbar@usom.gov.tr` adresine hazır e-posta taslağı oluşturur.
+
+---
+
+## ⚙️ Kurulum ve Çalıştırma
+
+### 1. Gerekli Kütüphaneleri Kurun
+Proje klasöründe terminal açıp şu komutu çalıştırın:
+```bash
+pip install -r requirements.txt
+(Docker olmadan yedek Playwright modunu kullanmak için ek olarak: python -m playwright install chromium)
+
+2. Uygulamayı Başlatın
+Bash
+python arayuz.py
+Not: Eğitilmiş kapan_model.pkl modeli pakete dahildir, tekrar eğitim gerektirmez. Docker Sandbox dışındaki tüm modüller ek kurulum olmadan doğrudan çalışır.
+
+📁 Proje Yapısı
+arayuz.py — Koyu siber temalı ana Tkinter masaüstü arayüzü (Kopyala/Yapıştır/Zoom destekli)
+
+ml_analiz.py — Random Forest + Shannon entropisi modeli ve joblib kalıcılığı
+
+link_analiz.py — Statik URL kural ve yönlendirme zinciri analizi
+
+qr_cozucu.py — QR kod (quishing) çözümleme modülü
+
+istihbarat.py — GeoIP, SSL, WHOIS, URLhaus ve VirusTotal sorguları
+
+honeypot_tuzak.py — Yerel Honeypot & Tarpit sunucusu
+
+veri_seti.csv & kapan_model.pkl — Eğitim veri seti ve hazır ML modeli
+
+raporlar/ — Otomatik arşivlenen .txt / .json raporları ve ekran görüntüleri
+
+⚠️ Yasal ve Etik Uyarı
+Bu yazılım yalnızca savunma, analiz, eğitim ve yetkilendirilmiş güvenlik testleri amacıyla geliştirilmiştir. Karşı saldırı (hack-back) veya izinsiz sistemlere sızma işlevi içermez.
